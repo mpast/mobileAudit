@@ -150,7 +150,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 2621440
 CWE_URL = env('CWE_URL', 'https://cwe.mitre.org/data/definitions/')
 
 MALWARE_ENABLED = env('MALWARE_ENABLED', True)
-MALWAREDB_URL = env('MALWAREDB_URL', 'https://www.malwaredomainlist.com/mdlcsv.php')
+MALWAREDB_URL = env('MALWAREDB_URL', 'https://netapi.com/api2/netapi-compromised-domains.txt')
 MALTRAILDB_URL = env('MALTRAILDB_URL', 'https://github.com/stamparm/trails/releases/latest/download/maltrail-malware-domains.txt')
 
 VIRUSTOTAL_ENABLED = env('VIRUSTOTAL_ENABLED', False)

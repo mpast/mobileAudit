@@ -243,6 +243,9 @@ class Malware(models.Model):
     created_on = models.DateTimeField(auto_now_add=True, null=True)
     updated_on = models.DateTimeField(auto_now=True, null=True)
 
+    class Meta:
+        indexes = [models.Index(fields=['url'], name='app_malware_url_idx')]
+
 class Domain(models.Model):
     id = models.AutoField(primary_key=True)
     scan = models.ForeignKey(Scan, on_delete=models.CASCADE)

@@ -72,6 +72,14 @@ class DetectionTests(TestCase):
         self.assertEqual(list(Domain.objects.order_by('pk').values_list('malware_id', flat=True)),
                          [malware.pk, None])
 
+    @override_settings(MALWARE_ENABLED=True)
+    def test_malware_match_covers_subdomains_of_a_listed_domain(self):
+        self.rule(9, r'https?://\S+')
+        malware = Malware.objects.create(url='malicious.example')
+        self.detect('https://cdn.malicious.example/a https://notmalicious.example https://example')
+        self.assertEqual(list(Domain.objects.order_by('pk').values_list('malware_id', flat=True)),
+                         [malware.pk, None, None])
+
     def test_match_at_next_line_start_has_correct_evidence(self):
         self.rule(1, 'danger')
         self.detect('safe\ndanger')
