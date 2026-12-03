@@ -519,11 +519,21 @@ def permissions(request):
         'permissions': permissions,
     })
 
+MALWARE_PAGE_ROWS = 500
+
 @login_required
 def malware(request):
-    malwares = Malware.objects.all()
+    # The table holds the downloaded domain lists (over a million rows), so the page
+    # shows a capped, searchable slice instead of every row.
+    query = request.GET.get('q', '').strip().lower()
+    malwares = Malware.objects.order_by('-id')
+    if query:
+        malwares = malwares.filter(url__contains=query)
     return render(request, 'malware.html', {
-        'malwares': malwares,
+        'malwares': malwares[:MALWARE_PAGE_ROWS],
+        'query': query,
+        'total': malwares.count(),
+        'page_rows': MALWARE_PAGE_ROWS,
     })
 
 @login_required
