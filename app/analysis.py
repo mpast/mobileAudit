@@ -437,6 +437,19 @@ def get_match_lines(content, position):
     return content.count('\n', 0, start) + 1, content[first:last]
 
 
+def find_malware(host):
+    """Return the Malware row of a host or of its closest listed parent domain."""
+    labels = host.lower().rstrip('.').split('.')
+    candidates = ['.'.join(labels[i:]) for i in range(len(labels) - 1)]
+    if not candidates:
+        return None
+    rows = {row.url: row for row in Malware.objects.filter(url__in=candidates)}
+    for candidate in candidates:
+        if candidate in rows:
+            return rows[candidate]
+    return None
+
+
 def find_patterns(i, prev_line, line, name, dir, scan, compiled_patterns=None):
     errors = 0
     if compiled_patterns is None:
@@ -461,16 +474,7 @@ def find_patterns(i, prev_line, line, name, dir, scan, compiled_patterns=None):
                         if host == 'schemas.android.com':
                             continue
                         if settings.MALWARE_ENABLED and host:
-                            for candidate in Malware.objects.filter(url__icontains=host):
-                                try:
-                                    candidate_host = urllib.parse.urlsplit(
-                                        candidate.url if '://' in candidate.url else '//' + candidate.url
-                                    ).hostname
-                                except ValueError:
-                                    continue
-                                if candidate_host == host:
-                                    m = candidate
-                                    break
+                            m = find_malware(host)
                     elif (p.id == 10):
                         type = 'email'
                     elif (p.id == 11):
