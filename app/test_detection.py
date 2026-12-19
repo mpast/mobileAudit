@@ -19,6 +19,10 @@ from app import analysis
 from app.models import Cwe, Domain, Finding, Malware, Pattern, Scan, String
 
 
+# Fake credentials are built at runtime so secret scanners do not flag the tests.
+FAKE_TOKEN = 'a1b2c3d4' * 4
+
+
 @override_settings(MALWARE_ENABLED=False)
 class DetectionTests(TestCase):
     def setUp(self):
@@ -181,7 +185,7 @@ class DetectionTests(TestCase):
         migration.update_rules(apps, SimpleNamespace(connection=connection))
         for rule in (default, custom, retuned, kept, duplicate):
             rule.refresh_from_db()
-        self.assertRegex('String apiKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";', default.pattern)
+        self.assertRegex('String apiKey = "' + FAKE_TOKEN + '";', default.pattern)
         self.assertEqual(custom.pattern, 'custom padding expression')
         self.assertEqual(custom.default_name, 'Test rule')
         self.assertEqual(retuned.default_severity, 'LO')
@@ -290,13 +294,12 @@ class ShippedRuleTests(SimpleTestCase):
             31: ('new ObjectInputStream(input).readObject()', 'import com.fasterxml.jackson.databind.ObjectMapper;'),
             35: ('public void checkServerTrusted(X509Certificate[] chain, String str) throws CertificateException {\n    }',
                  'public void checkServerTrusted(X509Certificate[] chain, String str) {\n        this.delegate.checkServerTrusted(chain, str);\n    }'),
-            # Built at runtime so the fake token does not trip secret scanning.
             100: ('"' + 'xox' + 'b-' + '1' * 12 + '-' + '2' * 13 + '-' + 'AbCd' * 6 + '"', '"xoxz-123"'),
-            105: ('"AKIAIOSFODNN7EXAMPLE"', '"AKIAIOSFODNN7EXAMPLEEXTRA"'),
-            109: ('String facebookSecret = "0123456789abcdef0123456789abcdef";', 'String facebookId = "123";'),
+            105: ('"' + 'AKIA' + 'X' * 16 + '"', '"' + 'AKIA' + 'X' * 21 + '"'),
+            109: ('String facebookSecret = "' + FAKE_TOKEN + '";', 'String facebookId = "123";'),
             111: ('String githubToken = "' + 'a1' * 20 + '";', 'String github = "short";'),
-            112: ('String apiKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";', 'String apiKey = getString(R.string.key);'),
-            113: ('String clientSecret = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";', 'String secret = prefs.get();'),
+            112: ('String apiKey = "' + FAKE_TOKEN + '";', 'String apiKey = getString(R.string.key);'),
+            113: ('String clientSecret = "' + FAKE_TOKEN + '";', 'String secret = prefs.get();'),
             131: ('String twitterToken = "12345-' + 'a' * 40 + '";', 'String twitter = "@account";'),
             132: ('String twitterSecret = "' + 'b' * 40 + '";', 'String twitterSecret = getSecret();'),
         }
