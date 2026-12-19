@@ -167,6 +167,35 @@ class DetectionTests(TestCase):
         migration.repair_rules(apps, SimpleNamespace(connection=connection))
         self.assertEqual(Pattern.objects.filter(default_name='Embedded private-key envelope').count(), 1)
 
+    def test_rule_retune_migration_updates_defaults_but_preserves_customizations(self):
+        migration = import_module('app.migrations.0010_fix_and_retune_detection_rules')
+        default = self.rule(112, migration.SHIPPED_PATTERNS[112])
+        custom = self.rule(23, 'custom padding expression')
+        retuned = self.rule(37, migration.SHIPPED_PATTERNS[37])
+        retuned.default_severity = 'ME'
+        retuned.save()
+        kept = self.rule(36, migration.SHIPPED_PATTERNS[36])
+        kept.default_severity = 'HI'
+        kept.save()
+        duplicate = self.rule(107, migration.SHIPPED_PATTERNS[107])
+        migration.update_rules(apps, SimpleNamespace(connection=connection))
+        for rule in (default, custom, retuned, kept, duplicate):
+            rule.refresh_from_db()
+        self.assertRegex('String apiKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";', default.pattern)
+        self.assertEqual(custom.pattern, 'custom padding expression')
+        self.assertEqual(custom.default_name, 'Test rule')
+        self.assertEqual(retuned.default_severity, 'LO')
+        self.assertEqual(kept.default_severity, 'HI')
+        self.assertFalse(duplicate.active)
+
+    def test_hardcoded_ip_rule_scans_assets(self):
+        self.rule(8, r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)')
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, 'config.json').write_text('{"host": "10.0.0.7"}')
+            with patch.object(analysis, 'DECOMPILE_PATH', directory):
+                self.assertEqual(analysis.get_tree_dir(self.scan), 0)
+        self.assertEqual(Finding.objects.get().type_id, 8)
+
     def test_new_private_key_rule_is_scanned_in_assets_with_database_assigned_id(self):
         rule = self.rule(1000, r'-----BEGIN (?:ENCRYPTED |OPENSSH )?PRIVATE KEY-----')
         rule.default_name = 'Embedded private-key envelope'
@@ -245,3 +274,51 @@ class ShippedRuleTests(SimpleTestCase):
                          'a@' + maximum_domain)
         self.assertIsNone(expression.search('a@' + maximum_domain + 'a.'))
         self.assertIsNone(expression.search('a@' + 'a' * 64 + '.com.'))
+
+    def test_fixed_and_retuned_rules_match_realistic_jadx_output(self):
+        cases = {
+            2: ('Process p = Runtime.getRuntime().exec(cmd);', 'this.executor.exec(task);'),
+            8: ('String host = "192.168.1.20";', 'String version = "1.2.3.4.5";'),
+            13: ('password = "private-value"', 'key = "pref_dark_mode"'),
+            14: ('String api_key = BuildConfig.KEY;', 'Uri.parse("content://media/external")'),
+            19: ('new HttpURLConnection(url)', 'ALLOW_ALL_HOSTNAME_VERIFIER'),
+            23: ('Cipher.getInstance("RSA/ECB/NoPadding")', 'Cipher.getInstance("AES/GCM/NoPadding")'),
+            24: ('Cipher.getInstance("AES")', 'Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding")'),
+            27: ('Cipher.getInstance("DESede/CBC/PKCS5Padding")', 'Cipher.getInstance("AES/GCM/NoPadding")'),
+            28: ('MessageDigest.getInstance("MD5")', 'MessageDigest.getInstance("SHA-256")'),
+            29: ('new IvParameterSpec(new byte[16])', 'new IvParameterSpec(iv)'),
+            31: ('new ObjectInputStream(input).readObject()', 'import com.fasterxml.jackson.databind.ObjectMapper;'),
+            35: ('public void checkServerTrusted(X509Certificate[] chain, String str) throws CertificateException {\n    }',
+                 'public void checkServerTrusted(X509Certificate[] chain, String str) {\n        this.delegate.checkServerTrusted(chain, str);\n    }'),
+            # Built at runtime so the fake token does not trip secret scanning.
+            100: ('"' + 'xox' + 'b-' + '1' * 12 + '-' + '2' * 13 + '-' + 'AbCd' * 6 + '"', '"xoxz-123"'),
+            105: ('"AKIAIOSFODNN7EXAMPLE"', '"AKIAIOSFODNN7EXAMPLEEXTRA"'),
+            109: ('String facebookSecret = "0123456789abcdef0123456789abcdef";', 'String facebookId = "123";'),
+            111: ('String githubToken = "' + 'a1' * 20 + '";', 'String github = "short";'),
+            112: ('String apiKey = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";', 'String apiKey = getString(R.string.key);'),
+            113: ('String clientSecret = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";', 'String secret = prefs.get();'),
+            131: ('String twitterToken = "12345-' + 'a' * 40 + '";', 'String twitter = "@account";'),
+            132: ('String twitterSecret = "' + 'b' * 40 + '";', 'String twitterSecret = getSecret();'),
+        }
+        for pk, (positive, negative) in cases.items():
+            with self.subTest(rule=pk):
+                self.assertRegex(positive, self.rules[pk])
+                self.assertNotRegex(negative, self.rules[pk])
+
+    def test_tls_bypass_variants_are_improper_certificate_validation(self):
+        for value in ('setHostnameVerifier(SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER)',
+                      'new NonValidatingSSLSocketFactory()',
+                      'public boolean verify(String str, SSLSession sSLSession) {\n        return true;',
+                      'public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {\n'
+                      '        handler.proceed();'):
+            with self.subTest(value=value):
+                self.assertRegex(value, self.rules[35])
+
+    def test_retired_duplicates_are_inactive(self):
+        fixture = Path(__file__).parent / 'fixtures' / 'data.json'
+        active = {item['pk']: item['fields']['active']
+                  for item in json.loads(fixture.read_text()) if item['model'] == 'app.pattern'}
+        self.assertFalse(active[107])
+        self.assertFalse(active[119])
+        self.assertTrue(active[105])
+        self.assertTrue(active[8])

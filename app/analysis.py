@@ -371,8 +371,9 @@ def get_tree_dir(scan):
     directory = DECOMPILE_PATH
     compiled_patterns, errors = load_patterns()
     # Source-only API rules are meaningless in packaged configuration or text assets.
+    # Rule 8 (hardcoded IP) replaces the duplicate rule 119, so it scans assets too.
     secret_patterns = [(rule, pattern) for rule, pattern in compiled_patterns
-                       if rule.pk in (12, 13, 15) or 100 <= rule.pk <= 133
+                       if rule.pk in (8, 12, 13, 15) or 100 <= rule.pk <= 133
                        or rule.default_name == 'Embedded private-key envelope']
     asset_limit = getattr(settings, 'DETECTION_MAX_ASSET_BYTES', 2 * 1024 * 1024)
     for dirpath, dirs, files in os.walk(directory):
