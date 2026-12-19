@@ -325,3 +325,8 @@ class ShippedRuleTests(SimpleTestCase):
         self.assertFalse(active[119])
         self.assertTrue(active[105])
         self.assertTrue(active[8])
+
+    def test_pgp_private_key_rule_matches_header(self):
+        header = '-' * 5 + 'BEGIN PGP PRIVATE KEY BLOCK' + '-' * 5
+        self.assertRegex(header, self.rules[104])
+        self.assertNotRegex(header.replace('PRIVATE', 'PUBLIC'), self.rules[104])
