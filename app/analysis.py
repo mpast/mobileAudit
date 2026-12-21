@@ -439,12 +439,12 @@ def get_match_lines(content, position):
 
 
 def find_malware(host):
-    """Return the Malware row of a host or of its closest listed parent domain."""
+    """Return the active Malware row of a host or of its closest listed parent domain."""
     labels = host.lower().rstrip('.').split('.')
     candidates = ['.'.join(labels[i:]) for i in range(len(labels) - 1)]
     if not candidates:
         return None
-    rows = {row.url: row for row in Malware.objects.filter(url__in=candidates)}
+    rows = {row.url: row for row in Malware.objects.filter(url__in=candidates, active=True)}
     for candidate in candidates:
         if candidate in rows:
             return rows[candidate]
