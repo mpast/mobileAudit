@@ -240,6 +240,8 @@ class Malware(models.Model):
     description = models.TextField(blank=True, null=True)
     asp = models.CharField(max_length=255, null=True)
     geolocation = models.TextField(blank=True, null=True)
+    # False once the domain leaves the lists: the row stays for earlier results only.
+    active = models.BooleanField(default=True)
     created_on = models.DateTimeField(auto_now_add=True, null=True)
     updated_on = models.DateTimeField(auto_now=True, null=True)
 
