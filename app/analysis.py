@@ -563,7 +563,7 @@ def get_lines(finding='', path=''):
             with open(path, encoding="utf-8") as f:
                 for i, line in enumerate(f):
                     try:
-                        if (i == 1):
+                        if (i == 0):
                             lexer = guess_lexer_for_filename(path, line)
                         highlighted = highlight(line, lexer, formatter)
                         lines.append(highlighted)
