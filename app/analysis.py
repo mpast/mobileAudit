@@ -584,7 +584,7 @@ def get_info_file(scan, fname, dir):
     type = ''
     try:
         extension = os.path.splitext(fname)[1]
-        if (extension == '.jpg' or fname == '.jpeg' or extension == '.png' or extension == '.gif' or extension == '.bmp' or extension == '.ico' or extension == '.svg'):
+        if (extension == '.jpg' or extension == '.jpeg' or extension == '.png' or extension == '.gif' or extension == '.bmp' or extension == '.ico' or extension == '.svg'):
             type = 'image'
         elif (extension == '.mp4' or extension == '.mp3' or extension == '.avi' or extension == '.mkv' or extension == '.m4a'):
             type = 'media'
