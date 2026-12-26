@@ -1,3 +1,6 @@
+# Ignore local settings and secrets
+.env
+
 # Ignore the logs
 app/logs/
 # Ignore rabbitmq and nginx
