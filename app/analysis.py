@@ -3,11 +3,13 @@ from django.conf import settings
 import logging, os, threading, hashlib, re, linecache, base64, urllib, shutil, signal, subprocess, tempfile
 from binascii import Error as Base64Error
 from django.core.exceptions import SuspiciousFileOperation
+from django.utils.html import escape
 from app.models import *
 from pygments import highlight
-from pygments.lexers import PythonLexer
+from pygments.lexers import PythonLexer, TextLexer
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import guess_lexer, guess_lexer_for_filename
+from pygments.util import ClassNotFound
 from datetime import datetime
 from app.integration import *
 
@@ -544,6 +546,7 @@ def find_patterns(i, prev_line, line, name, dir, scan, compiled_patterns=None):
     return errors
 
 def get_lines(finding='', path=''):
+    """Return the file's lines as HTML. file.html renders them with `safe`, so every line must be escaped here."""
     formatter = HtmlFormatter(linenos=False, cssclass="source")
     if (finding):
         decompile_path = os.path.realpath(os.path.splitext(finding.scan.apk.path)[0])
@@ -560,21 +563,25 @@ def get_lines(finding='', path=''):
     try:
         extension = os.path.splitext(path)[1]
         if (not extension == '.html' and not extension == '.js'):
+            lexer = TextLexer()
             with open(path, encoding="utf-8") as f:
                 for i, line in enumerate(f):
                     try:
                         if (i == 0):
-                            lexer = guess_lexer_for_filename(path, line)
+                            try:
+                                lexer = guess_lexer_for_filename(path, line)
+                            except ClassNotFound:
+                                pass
                         highlighted = highlight(line, lexer, formatter)
                         lines.append(highlighted)
                     except Exception as e:
                         if (line):
-                            lines.append(line)
+                            lines.append(escape(line))
     except Exception as e:
         try:
             with open(path, encoding="utf-8") as f:
                 for i, line in enumerate(f):
-                    lines.append(line) 
+                    lines.append(escape(line))
         except Exception as e:
             logger.error(e)
     return lines
