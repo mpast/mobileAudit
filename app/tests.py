@@ -1,4 +1,5 @@
 import os
+import base64
 import json
 from io import BytesIO
 import signal
@@ -1101,3 +1102,73 @@ class AuthorizationRegressionTests(TestCase):
 
         with self.assertRaises(SuspiciousFileOperation):
             analysis.get_lines(finding)
+
+
+class ScanIconTests(SimpleTestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = directory.name
+        self.decompile_path = os.path.join(self.root, 'app')
+        self.resources = os.path.join(self.decompile_path, 'resources')
+        self.write(os.path.join(self.resources, 'res', 'icon.png'), b'icon')
+        self.outside = os.path.join(self.root, 'outside.txt')
+        self.write(self.outside, b'outside')
+        # Shares the "resources" prefix but is a different directory.
+        self.write(os.path.join(self.decompile_path, 'resources-other', 'file.txt'), b'sibling')
+        self.scan = MagicMock(icon=None)
+
+    def write(self, path, content):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as target:
+            target.write(content)
+
+    def assert_icon_ignored(self, icon):
+        analysis.update_icon(self.scan, self.resources, icon)
+        self.assertIsNone(self.scan.icon)
+        self.scan.save.assert_not_called()
+
+    def test_icon_inside_resources_is_stored(self):
+        for icon in ('res/icon.png', '/res/icon.png', 'res/../res/icon.png'):
+            with self.subTest(icon=icon):
+                self.scan.icon = None
+                analysis.update_icon(self.scan, self.resources, icon)
+                self.assertEqual(base64.b64decode(self.scan.icon), b'icon')
+
+    def test_icon_outside_resources_is_ignored(self):
+        for icon in (
+            '../../outside.txt',
+            'res/../../../outside.txt',
+            '/../../outside.txt',
+            '../resources-other/file.txt',
+            self.outside,
+        ):
+            with self.subTest(icon=icon):
+                self.assert_icon_ignored(icon)
+
+    def test_icon_symlink_to_outside_file_is_ignored(self):
+        os.symlink(self.outside, os.path.join(self.resources, 'res', 'link.png'))
+        self.assert_icon_ignored('res/link.png')
+
+    def test_icon_that_is_not_a_readable_file_is_ignored(self):
+        for icon in ('res', '.', 'res/missing.png', 'res/icon.png\0'):
+            with self.subTest(icon=icon):
+                self.assert_icon_ignored(icon)
+
+    @patch('app.analysis.get_tree_dir', return_value=0)
+    @patch('app.analysis.decompile_jadx')
+    @patch('app.analysis.get_info_certificate')
+    @patch('app.analysis.get_info_apk', side_effect=lambda a, scan: scan)
+    @patch('app.analysis.set_hash_app', side_effect=lambda scan: scan)
+    @patch('app.analysis.Scan.objects.get')
+    @patch('app.analysis.APK')
+    def test_analysis_finishes_without_storing_a_file_outside_resources(self, apk, get_scan, *mocks):
+        get_scan.return_value = self.scan
+        self.scan.apk.url = '/app.apk'
+        apk.return_value.get_app_icon.return_value = '../../outside.txt'
+
+        with override_settings(BASE_DIR=self.root, VIRUSTOTAL_ENABLED=False):
+            analysis.analyze_apk(MagicMock(), 1)
+
+        self.assertIsNone(self.scan.icon)
+        self.assertEqual(self.scan.status, 'Finished')
