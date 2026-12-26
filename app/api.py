@@ -96,6 +96,9 @@ class ScanViewSet(viewsets.ModelViewSet):
         app = serializer.validated_data.get('app')
         if app is not None and not can_access_app(self.request, app):
             raise PermissionDenied('You do not have access to this application.')
+        # As when creating a scan, accounts and guest sessions do not share applications.
+        if app is not None and app.user_id != serializer.instance.user_id:
+            raise PermissionDenied('The scan and the application must have the same owner.')
         serializer.save()
 
 class FindingViewSet(viewsets.ModelViewSet):
