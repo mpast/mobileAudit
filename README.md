@@ -76,7 +76,7 @@ The interface uses Bootstrap 5 and native JavaScript. Navigation, live table fil
 3. Review severity totals and inspect the supporting evidence.
 4. Triage findings, export a PDF report, or use an integration.
 
-Analysis rules can be enabled or disabled from the **Patterns** screen. Some hardcoded patterns are derived from [apkleaks](https://github.com/dwisiswant0/apkleaks).
+Administrators can enable or disable analysis rules from the **Patterns** screen. The rules are shared by all users. Create an administrator with `docker compose exec web python manage.py createsuperuser`. Some hardcoded patterns are derived from [apkleaks](https://github.com/dwisiswant0/apkleaks).
 
 ## Architecture
 
