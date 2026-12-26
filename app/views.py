@@ -8,6 +8,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse
@@ -493,6 +494,9 @@ def view_file(request, id):
 @login_required
 def patterns(request):
     if request.method == 'POST':
+        # Rules are shared by every user, so only administrators can change them.
+        if not request.user.is_staff:
+            raise PermissionDenied
         status = request.POST.get("status", "")
         patterns = request.POST.items()
         for pattern, value in patterns:
