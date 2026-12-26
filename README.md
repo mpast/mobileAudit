@@ -100,7 +100,7 @@ Authorization: Token <api-key>
 
 ## Registration
 
-Anyone who can open the site can create an account. To close registration, set this in **.env.example** and recreate the containers with `docker compose up -d`:
+Anyone who can open the site can create an account. To close registration, set this in **.env** and recreate the containers with `docker compose up -d`:
 
 ~~~text
 REGISTRATION_ENABLED=False
