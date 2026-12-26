@@ -1,6 +1,8 @@
 import os
 from getenv import env
 
+from app.config.env import env_bool
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Media urls
@@ -48,7 +50,8 @@ TEMPLATES = [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages'
+                'django.contrib.messages.context_processors.messages',
+                'app.context_processors.registration',
             ],
         },
     },
@@ -110,6 +113,9 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+# When False, nobody can create an account from the web
+REGISTRATION_ENABLED = env_bool('REGISTRATION_ENABLED', True)
 
 AUTHENTICATION_BACKENDS = ['django.contrib.auth.backends.ModelBackend']
 
