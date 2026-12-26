@@ -92,8 +92,9 @@ def analyze_apk(task, scan_id):
                 meta = {'current': scan.progress, 'total': 100, 'status': scan.status})
         logger.debug(scan.status)
         decompile_jadx(APK_PATH, DECOMPILE_PATH)
-        if (a.get_app_icon()):
-            update_icon(scan, DECOMPILE_PATH + '/resources/' + a.get_app_icon())
+        app_icon = a.get_app_icon()
+        if app_icon:
+            update_icon(scan, os.path.join(DECOMPILE_PATH, 'resources'), app_icon)
         scan.status = 'Finding vulnerabilities'
         scan.progress = 40
         task.update_state(state = 'STARTED',
@@ -268,15 +269,22 @@ def decompile_jadx(apk_path=None, output_path=None, timeout=None):
 
     _write_completion_marker(marker_path)
 
-def update_icon(scan, path):
-    encoded_string = ''
+def update_icon(scan, resources_path, icon):
+    # The icon comes from the manifest of the uploaded APK, so it is untrusted.
     try:
+        resources_path = os.path.realpath(resources_path)
+        path = os.path.realpath(os.path.join(resources_path, icon.lstrip('/\\')))
+        if os.path.commonpath([resources_path, path]) != resources_path:
+            logger.warning('Icon path of scan %s is outside the resources directory, ignoring it', scan.pk)
+            return
+        if not os.path.isfile(path):
+            logger.error('no icon')
+            return
         with open(path, 'rb') as image_file:
-            encoded_string = base64.b64encode(image_file.read()).decode("utf-8")
-            scan.icon = encoded_string
-            scan.save()
-    except Exception as e:
-        logger.error("no icon")  
+            scan.icon = base64.b64encode(image_file.read()).decode('utf-8')
+        scan.save()
+    except Exception:
+        logger.exception('Unable to read the icon of scan %s', scan.pk)
 
 
 def get_info_apk(a, scan):
