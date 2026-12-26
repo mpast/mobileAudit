@@ -26,6 +26,16 @@ docker compose down
 
 Before using Mobile Audit outside a local environment, replace the example secret, database credentials, and administrator credentials in **.env.example**.
 
+## Guest access
+
+Anyone who can open the site can create applications and upload APKs without an account. To require a login on the web and in the API, set this in **.env.example** and recreate the containers with `docker compose up -d`:
+
+~~~text
+GUEST_ENABLED=False
+~~~
+
+Existing guest scans are kept. Only the browser session that created them can open them, by direct link and after signing in.
+
 ## Core capabilities
 
 | Area | What Mobile Audit provides |

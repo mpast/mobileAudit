@@ -1,6 +1,8 @@
 import os
 from getenv import env
 
+from app.config.env import env_bool
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Media urls
@@ -32,6 +34,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'app.middleware.GuestAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -172,6 +175,10 @@ STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 LOGIN_REDIRECT_URL = 'home'
+LOGIN_URL = 'login'
+
+# When False, the web and the API require a login
+GUEST_ENABLED = env_bool('GUEST_ENABLED', True)
 
 # ----------Session--------------------------
 SESSION_COOKIE_NAME = 'session'
