@@ -24,7 +24,22 @@ docker compose up -d
 docker compose down
 ~~~
 
-Before using Mobile Audit outside a local environment, replace the example secret, database credentials, and administrator credentials in **.env.example**.
+Before using Mobile Audit outside a local environment, replace the example secret, database credentials, and administrator credentials as described below.
+
+## Configuration
+
+The stack starts with the values in **.env.example**. To change them, create your own **.env**, which git ignores:
+
+~~~sh
+cp .env.example .env
+~~~
+
+Values in **.env** take precedence, and any setting missing from it keeps its value from **.env.example**. After a change, run `docker compose up -d` to recreate the containers; `docker compose restart` does not reload the file.
+
+- If you change `RABBITMQ_DEFAULT_USER` or `RABBITMQ_DEFAULT_PASS`, update `CELERY_BROKER_URL` to match.
+- PostgreSQL only reads `SQL_USER`, `SQL_PASSWORD` and `SQL_DATABASE` when it creates the database volume. Changing them later does not change an existing database.
+
+This requires Docker Compose 2.24.0 or later.
 
 ## Core capabilities
 
@@ -100,7 +115,7 @@ Authorization: Token <api-key>
 
 ## Optional integrations
 
-The following features are disabled by default and configured through **.env.example**:
+The following features are disabled by default and configured through **.env**:
 
 - VirusTotal API v3 lookups and optional uploads
 - DefectDojo API v2 finding exports

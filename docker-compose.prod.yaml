@@ -4,6 +4,8 @@ services:
     image: postgres:16-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
     env_file:
       - ./.env.example
+      - path: ./.env
+        required: false
     environment:
       POSTGRES_DB: ${SQL_DATABASE:-audit}
       POSTGRES_USER: ${SQL_USER:-postgres}
@@ -19,6 +21,8 @@ services:
     image: mobile_audit
     env_file:
       - ./.env.example
+      - path: ./.env
+        required: false
     entrypoint: [ '/web_entrypoint.sh' ]
     volumes:
       - .:/app
@@ -43,6 +47,8 @@ services:
     image: rabbitmq:4.2-management@sha256:a570a0204bbbd357cd7fdac90f9f1b72f644d06dda4c49799a9452e5b9941dfc
     env_file:
       - ./.env.example
+      - path: ./.env
+        required: false
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
@@ -57,6 +63,8 @@ services:
     image: mobile_audit
     env_file:
       - ./.env.example
+      - path: ./.env
+        required: false
     entrypoint: [ '/worker_entrypoint.sh' ]
     volumes:
       - .:/app
