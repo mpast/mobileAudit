@@ -12,6 +12,7 @@ from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from app import analysis
@@ -1095,6 +1096,36 @@ class AuthorizationRegressionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Scan.objects.filter(description='Injected scan').exists())
         delay.assert_not_called()
+
+    def test_scan_api_rejects_moving_scan_to_another_users_application(self):
+        token = Token.objects.create(user=self.owner)
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION='Token ' + token.key)
+        url = '/api/v1/scan/{}/'.format(self.owner_scan.id)
+        second_app = Application.objects.create(name='Second', description='Second', user=self.owner)
+
+        def put_payload(app):
+            return {
+                'app': app.id,
+                'description': 'moved',
+                'apk': SimpleUploadedFile('moved.apk', b'APK test data'),
+            }
+
+        rejected_patch = client.patch(url, {'app': self.other_app.id}, format='multipart')
+        rejected_put = client.put(url, put_payload(self.other_app), format='multipart')
+        self.owner_scan.refresh_from_db()
+        self.assertEqual(rejected_patch.status_code, 403)
+        self.assertEqual(rejected_put.status_code, 403)
+        self.assertEqual(self.owner_scan.app, self.owner_app)
+        self.assertEqual(self.owner_scan.description, 'owner')
+
+        edited = client.patch(url, {'description': 'edited'}, format='multipart')
+        moved = client.patch(url, {'app': second_app.id}, format='multipart')
+        self.owner_scan.refresh_from_db()
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(moved.status_code, 200)
+        self.assertEqual(self.owner_scan.app, second_app)
+        self.assertEqual(self.owner_scan.description, 'edited')
 
     def test_finding_source_path_cannot_escape_decompile_root(self):
         finding = self.create_finding(self.owner_scan)

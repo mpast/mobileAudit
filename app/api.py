@@ -92,6 +92,12 @@ class ScanViewSet(viewsets.ModelViewSet):
         scan.task = task_id.id
         scan.save()
 
+    def perform_update(self, serializer):
+        app = serializer.validated_data.get('app')
+        if app is not None and not can_access_app(self.request, app):
+            raise PermissionDenied('You do not have access to this application.')
+        serializer.save()
+
 class FindingViewSet(viewsets.ModelViewSet):
     serializer_class = FindingSerializer
     queryset = Finding.objects.all()
