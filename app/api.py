@@ -1,3 +1,5 @@
+import os
+
 from app.models import *
 from app.serializers import *
 from app import analysis
@@ -7,6 +9,7 @@ from rest_framework.decorators import action
 from app.worker.tasks import task_create_scan
 from rest_framework import viewsets, mixins, status
 from django.db.models import Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django_filters import rest_framework as filters
 from app.access import (
@@ -69,6 +72,24 @@ class ScanViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_409_CONFLICT,
             )
         return super().create(request, *args, **kwargs)
+
+    @action(detail=True, methods=['GET'], url_path='apk', name='Download APK')
+    def download_apk(self, request, pk=None):
+        # get_object only finds scans that this user or guest session can access.
+        scan = self.get_object()
+        try:
+            apk = scan.apk.open('rb')
+        except (FileNotFoundError, ValueError):
+            raise Http404
+        response = FileResponse(
+            apk,
+            as_attachment=True,
+            filename=os.path.basename(scan.apk.name),
+            content_type='application/vnd.android.package-archive',
+        )
+        response['X-Content-Type-Options'] = 'nosniff'
+        response['Cache-Control'] = 'private, no-store'
+        return response
 
     def get_queryset(self):
         if self.request.user.is_authenticated:
