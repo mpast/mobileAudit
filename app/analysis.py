@@ -30,9 +30,10 @@ def set_hash_app(scan):
                 sha1.update(chunk)
                 sha256.update(chunk)
         else:
-            md5.update(f.read())
-            sha1.update(f.read())
-            sha256.update(f.read())
+            data = f.read()
+            md5.update(data)
+            sha1.update(data)
+            sha256.update(data)
         scan.md5 = md5.hexdigest()
         scan.sha1 = sha1.hexdigest()
         scan.sha256 = sha256.hexdigest()
