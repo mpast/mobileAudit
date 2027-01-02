@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.contrib.auth.views import redirect_to_login
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
@@ -55,6 +55,7 @@ def _get_accessible_finding_or_404(request, finding_id):
         raise Http404
     return finding
 
+@login_not_required
 def user_register(request):
     form = SignUpForm(request.POST or None)
     if request.method == "POST":
@@ -74,6 +75,7 @@ def user_register(request):
         'form': form,
     })
 
+@login_not_required
 def user_login(request):
     form = AuthenticationForm()
     if request.method == "POST":

@@ -8,6 +8,7 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.decorators import action
 from app.worker.tasks import task_create_scan
 from rest_framework import viewsets, mixins, status
+from django.conf import settings
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
@@ -27,6 +28,13 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 
+class GuestAccessAllowed(permissions.BasePermission):
+    """Require a login for every request when guest access is off."""
+
+    def has_permission(self, request, view):
+        return settings.GUEST_ENABLED or request.user.is_authenticated
+
+
 class IsAuthenticatedOrGuestCreate(permissions.BasePermission):
     """Allow public creation while leaving unsafe object changes owner-only."""
 
@@ -42,7 +50,7 @@ class IsUserOrReadOnly(permissions.BasePermission):
 class ApplicationViewSet(viewsets.ModelViewSet):
     serializer_class = ApplicationSerializer
     queryset = Application.objects.all()
-    permission_classes = (IsAuthenticatedOrGuestCreate, IsUserOrReadOnly)
+    permission_classes = (GuestAccessAllowed, IsAuthenticatedOrGuestCreate, IsUserOrReadOnly)
 
     def get_queryset(self):
         if self.request.user.is_authenticated:
@@ -61,7 +69,7 @@ class ApplicationViewSet(viewsets.ModelViewSet):
 class ScanViewSet(viewsets.ModelViewSet):
     serializer_class = ScanSerializer
     queryset = Scan.objects.all()
-    permission_classes = (IsAuthenticatedOrGuestCreate, IsUserOrReadOnly)
+    permission_classes = (GuestAccessAllowed, IsAuthenticatedOrGuestCreate, IsUserOrReadOnly)
     parser_classes = (MultiPartParser, FormParser)
 
     def create(self, request, *args, **kwargs):
@@ -125,7 +133,7 @@ class ScanViewSet(viewsets.ModelViewSet):
 class FindingViewSet(viewsets.ModelViewSet):
     serializer_class = FindingSerializer
     queryset = Finding.objects.all()
-    permission_classes = (permissions.IsAuthenticatedOrReadOnly, IsUserOrReadOnly)
+    permission_classes = (GuestAccessAllowed, permissions.IsAuthenticatedOrReadOnly, IsUserOrReadOnly)
 
     def get_queryset(self):
         if self.request.user.is_authenticated:
@@ -185,7 +193,7 @@ class FindingViewSet(viewsets.ModelViewSet):
 class PermissionViewSet(viewsets.ModelViewSet):
     serializer_class = PermissionSerializer
     queryset = Permission.objects.all()
-    permission_classes = (permissions.IsAuthenticatedOrReadOnly, IsUserOrReadOnly)
+    permission_classes = (GuestAccessAllowed, permissions.IsAuthenticatedOrReadOnly, IsUserOrReadOnly)
 
     def get_queryset(self):
         if self.request.user.is_authenticated:

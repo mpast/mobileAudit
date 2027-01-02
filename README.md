@@ -78,6 +78,16 @@ The interface uses Bootstrap 5 and native JavaScript. Navigation, live table fil
 
 Administrators can enable or disable analysis rules from the **Patterns** screen. The rules are shared by all users. Create an administrator with `docker compose exec web python manage.py createsuperuser`. Some hardcoded patterns are derived from [apkleaks](https://github.com/dwisiswant0/apkleaks).
 
+## Guest access
+
+Anyone who can open the site can create applications and upload APKs without an account. To require a login on the web and in the API, set this in **.env** and recreate the containers with `docker compose up -d`:
+
+~~~text
+GUEST_ENABLED=False
+~~~
+
+Existing guest scans are kept. Only the browser session that created them can open them, by direct link and after signing in.
+
 ## Architecture
 
 ![Mobile Audit architecture](app/static/screenshots/architecture.png)
