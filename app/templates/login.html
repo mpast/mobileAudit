@@ -13,7 +13,7 @@
     <button type="submit" class="btn btn-primary">Login</button>
 </form>
 <br>
-<a class="btn btn-success" href="{% url 'register' %}">Create account</a> {% if messages %}
+{% if registration_enabled %}<a class="btn btn-success" href="{% url 'register' %}">Create account</a>{% endif %} {% if messages %}
 <ul class="messages">
     {% for message in messages %}
     <div class="alert alert-success">

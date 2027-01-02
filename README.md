@@ -113,6 +113,20 @@ Authorization: Token <api-key>
 | OpenAPI JSON | /swagger.json |
 | OpenAPI YAML | /swagger.yaml |
 
+## Registration
+
+Anyone who can open the site can create an account. To close registration, set this in **.env** and recreate the containers with `docker compose up -d`:
+
+~~~text
+REGISTRATION_ENABLED=False
+~~~
+
+Existing accounts keep working. To add an account while registration is closed, use the command line. The account is a Django superuser:
+
+~~~sh
+docker compose exec web python manage.py createsuperuser
+~~~
+
 ## Optional integrations
 
 The following features are disabled by default and configured through **.env**:

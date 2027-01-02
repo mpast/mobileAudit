@@ -56,6 +56,8 @@ def _get_accessible_finding_or_404(request, finding_id):
     return finding
 
 def user_register(request):
+    if not settings.REGISTRATION_ENABLED:
+        raise Http404
     form = SignUpForm(request.POST or None)
     if request.method == "POST":
         if form.is_valid():
